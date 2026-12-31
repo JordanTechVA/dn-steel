@@ -374,7 +374,7 @@ if(await sendLead(l)){$('fo').textContent=`Request sent. Suggested branch: ${l.b
 /* Chat assistant */
 const TL=/\b(magkano|ano|anong|saan|meron|mayroon|po|ba|ng|kulay|bubong|pwede|kailangan|gusto|ako|yung|mga|paano|kayo|namin|taga|sa|presyo|salamat|kumusta|gaano|ilan|opo|oo|wala|para|lang|malapit|dito|magpa|hanapin|simulan|tawagan)\b/i;
 
-let tl=false,flow=null,greeted=false,busy=false;const hist=[],sid=Math.random().toString(36).slice(2),T=(e,t)=>tl?t:e;
+let sid=Math.random().toString(36).slice(2),gen=0,stale=false,last='';let tl=false,flow=null,greeted=false,busy=false;const hist=[],T=(e,t)=>tl?t:e;
 const log=$('log'),down=()=>{log.scrollTop=log.scrollHeight},put=(e,t,me)=>{log.append(e);hist.push({role:me?'user':'assistant',text:t});down()};
 const say=(t,me)=>put(el('p',me?'me':'',t),t,me);
 const card=(img,title,sub,extra)=>{const c=el('div','card'),d=el('div');if(img)c.append(pic(img));d.append(el('b','',title));if(sub)d.append(el('span','',sub));if(extra)d.append(extra);c.append(d);put(c,title+'. '+(sub||''))};
@@ -384,8 +384,10 @@ const swatches=()=>{const g=el('div','cs');COLORS.forEach(([n,h])=>{const b=btn(
 const menu=()=>[T('Get a quote','Magpa-quote'),T('Products','Mga produkto'),T('Find a branch','Hanapin ang branch'),T('Colors','Mga kulay')];
 const go=(q,l)=>{if(flow){flow=null;bar();chips()}open(q,l)};
 const big=matchMedia('(min-width:861px)');
-function open(q,label){$('chat').classList.remove('shut');$('fab').classList.add('off');if(!greeted){greeted=true;say('Hi! I can help with DN Steel products, colors, branches and quotes. Pwede rin po ang Taglish.');if(!q)chips(menu())}if(big.matches)$('ci').focus({preventScroll:true});if(q)send(q,label)}
-const shut=()=>{$('chat').classList.add('shut');$('fab').classList.toggle('off',heroIn);if(!heroIn)$('fab').focus({preventScroll:true})};
+/* Closing the chat ends the conversation; the next open starts clean */
+const fresh=()=>{stale=false;flow=null;tl=false;greeted=false;busy=false;last='';hist.length=0;sid=Math.random().toString(36).slice(2);log.replaceChildren();$('ci').value='';bar()};
+function open(q,label){if(stale)fresh();$('chat').classList.remove('shut');$('fab').classList.add('off');if(!greeted){greeted=true;say('Hi! I can help with DN Steel products, colors, branches and quotes. Pwede rin po ang Taglish.');if(!q)chips(menu())}if(big.matches)$('ci').focus({preventScroll:true});if(q)send(q,label)}
+const shut=()=>{if(!$('chat').classList.contains('shut')){gen++;stale=true;flow=null}$('chat').classList.add('shut');$('fab').classList.toggle('off',heroIn);if(!heroIn)$('fab').focus({preventScroll:true})};
 $('cx').onclick=shut;$('fab').onclick=()=>open();addEventListener('keydown',e=>{if(e.key=='Escape'&&!$('chat').classList.contains('shut'))shut()});
 document.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>open(b.dataset.q));$('ab').onsubmit=e=>{e.preventDefault();const v=$('ai').value.trim();$('ai').value='';open(v)};
 const STEPS=[['product',()=>T('Which product do you need?','Anong produkto po ang kailangan ninyo?'),()=>[...PRODUCTS.map(p=>p[0]),T('Not sure yet','Hindi pa sigurado')]],
@@ -396,7 +398,8 @@ const STEPS=[['product',()=>T('Which product do you need?','Anong produkto po an
 const ask=()=>{bar();const s=STEPS.find(([k])=>!flow[k]);if(!s)return finish();say(s[1]());chips(s[2]?s[2]():null)};
 const start=p=>{flow={source:'chat',...(p?{product:p}:{})};ask()};
 async function finish(){const l={...flow,branch:branchOf(flow.location)};delete l.place;flow=null;chips();bar();
-if(await sendLead(l)){const tb=l.branch==TBC;say(T(`Sent. ${tb?'The team will confirm your nearest branch and':`Suggested branch: ${l.branch.replace(/\.$/,'')}. The team`} can contact you at ${l.contact}.`,`Naipadala na po. ${tb?'Iko-confirm ng team ang pinakamalapit na branch.':`Suggested branch: ${l.branch.replace(/\.$/,'')}.`} Pwede kayong kontakin sa ${l.contact}.`));return}
+const my=gen,ok=await sendLead(l);if(my!=gen)return;
+if(ok){const tb=l.branch==TBC;say(T(`Sent. ${tb?'The team will confirm your nearest branch and':`Suggested branch: ${l.branch.replace(/\.$/,'')}. The team`} can contact you at ${l.contact}.`,`Naipadala na po. ${tb?'Iko-confirm ng team ang pinakamalapit na branch.':`Suggested branch: ${l.branch.replace(/\.$/,'')}.`} Pwede kayong kontakin sa ${l.contact}.`));return}
 {const d=el('dl');for(const[k,x]of[[T('Product','Produkto'),l.product],[T('Location','Lugar'),l.location],[T('Details','Detalye'),l.details],[T('Name','Pangalan'),l.name],['Contact',l.contact],['Branch',l.branch]])d.append(el('dt','',k),el('dd','',x));card('',T('Your quote request','Ang quote request ninyo'),'',d)}say(T('This is ready but not sent yet. Pick how to send it:','Handa na po ito pero hindi pa naipapadala. Piliin kung paano ipapadala:'));const d=el('div','chips keep');log.append(d);leadActs(l,d,'');down()}
 const branchMsg=h=>{const b=B[Math.max(h.i,0)];h.i<0?say(T('I have no joint venture branch listed there. The Quezon City office can point you to the right DN office:','Wala po akong nakalistang joint venture branch diyan. Matutulungan kayo ng Quezon City office:')+`\n${b[1]}`):(say(T('This is the branch I suggest:','Ito po ang suggested branch:')),card('',b[0],b[1]));chips([...b[2].map(n=>[T('Call ','Tawagan ')+n,telOf(n)]),T('Get a quote','Magpa-quote')])};
 
@@ -423,7 +426,7 @@ if(W(/about|history|company|kailan|1992/i)){say(T('DN Steel specializes in long-
 say(T('I am not sure about that one. I can help with products, colors, branches and quotes, or you can call the office.','Hindi po ako sigurado diyan. Kaya kong tumulong sa produkto, kulay, branch at quote, o pwede kayong tumawag sa office.'));chips([...menu(),[T('Call ','Tawagan ')+CONFIG.phone,'tel:'+CONFIG.tel]])}
 
 async function send(v,shown){v=v.trim();if(!v||busy)return;say(shown||v,true);chips();if(!flow&&TL.test(shown||v))tl=true;else if(!flow&&/\b(the|what|how|do you|is|can|where|which)\b/i.test(v))tl=false;busy=true;
-const dt=el('div','dots');dt.append(el('i'),el('i'),el('i'));log.append(dt);down();await new Promise(r=>setTimeout(r,650));dt.remove();
+const my=gen,dt=el('div','dots');dt.append(el('i'),el('i'),el('i'));log.append(dt);down();await new Promise(r=>setTimeout(r,650));dt.remove();if(my!=gen)return;
 try{if(flow){
 if(/^(cancel|stop|huwag na|wag na)\b/i.test(v)){flow=null;bar();say(T('Quote cancelled. Anything else?','Cancelled na po. May iba pa po ba?'));return chips(menu())}
 const k=STEPS.find(([k])=>!flow[k])[0];
