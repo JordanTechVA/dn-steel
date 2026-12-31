@@ -231,7 +231,7 @@ section{padding:clamp(80px,8.6vw,140px) var(--m)}
 /* SETTINGS. Leave blank to run on the built-in answers below.
    chatWebhook: POST {sessionId,message,history} and expects {"reply":"..."} (n8n, Make, GHL). Keep API keys there, never here.
    leadWebhook: POST with the quote details from the chat and the form. */
-const CONFIG={chatWebhook:'',leadWebhook:'',requestEmail:'mj.automates@gmail.com',email:'info@dnjventure.com',phone:'0998 846 8400',tel:'+639988468400'};
+const CONFIG={chatWebhook:'',leadWebhook:'https://board-natural-driving-discrimination.trycloudflare.com/webhook/dn-steel-leads',requestEmail:'mj.automates@gmail.com',email:'info@dnjventure.com',phone:'0998 846 8400',tel:'+639988468400'};
 const $=i=>document.getElementById(i),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const btn=(c,x,f)=>{const b=el('button',c,x);b.type='button';b.onclick=f;return b},pic=(s,a='')=>{const i=el('img');i.src=s;i.alt=a;i.loading='lazy';return i};
 document.documentElement.classList.add('js');const still=matchMedia('(prefers-reduced-motion:reduce)').matches;document.querySelectorAll('h2.in').forEach(h=>{const s=el('span');s.append(...h.childNodes);h.append(s)});
@@ -371,7 +371,7 @@ for(const[t,a]of[['Luzon and Palawan',[0,1,2,3,4,5,6,7,17]],['Visayas',[13,16]],
 
 const text=l=>`Quote request\nName: ${l.name}\nContact: ${l.contact}\nProduct: ${l.product}\nLocation: ${l.location}\nDetails: ${l.details||'None given'}\nSuggested branch: ${l.branch}`;
 const TBC='To be confirmed',branchOf=s=>{const h=locate(s);return h?B[Math.max(h.i,0)][0]:TBC};
-async function sendLead(l){if(!CONFIG.leadWebhook)return false;try{return(await fetch(CONFIG.leadWebhook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(l)})).ok}catch{return false}}
+async function sendLead(l){if(!CONFIG.leadWebhook)return false;try{return(await fetch(CONFIG.leadWebhook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(l),signal:AbortSignal.timeout(20000)})).ok}catch{return false}}
 function leadActs(l,box,cls){const to=CONFIG.requestEmail||CONFIG.email,su=encodeURIComponent('Quote request: '+l.product),bo=encodeURIComponent(text(l)),g=el('a',cls,'Send with Gmail');g.href=`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(to)}&su=${su}&body=${bo}`;g.target='_blank';g.rel='noopener';const a=el('a',cls,'Other email app');a.href=`mailto:${to}?subject=${su}&body=${bo}`;
 const c=el('button',cls,'Copy the details');c.type='button';c.onclick=async()=>{try{await navigator.clipboard.writeText(text(l));c.textContent='Copied'}catch{c.textContent='Copy blocked, use email'}};const t=el('a',cls,'Call '+CONFIG.phone);t.href='tel:'+CONFIG.tel;box.replaceChildren(g,a,c,t)}
 /* Accepts an email, a Philippine mobile or landline, or an international number */
